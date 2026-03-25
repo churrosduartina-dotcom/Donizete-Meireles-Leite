@@ -1,0 +1,84 @@
+{
+  "entities": {
+    "account": {
+      "title": "Account",
+      "description": "Financial account (e.g., Bank, Cash, etc.)",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the account" },
+        "balance": { "type": "number", "description": "Current balance" }
+      },
+      "required": ["name", "balance"]
+    },
+    "transaction": {
+      "title": "Transaction",
+      "description": "Financial entry (income or expense)",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "format": "date-time", "description": "Date of the transaction" },
+        "description": { "type": "string", "description": "Description of the transaction" },
+        "accountId": { "type": "string", "description": "ID of the associated account" },
+        "amount": { "type": "number", "description": "Amount of the transaction" },
+        "type": { "type": "string", "enum": ["income", "expense"], "description": "Type of transaction" },
+        "category": { "type": "string", "description": "Category of the transaction" },
+        "notes": { "type": "string", "description": "Optional observations or notes" }
+      },
+      "required": ["date", "description", "accountId", "amount", "type"]
+    },
+    "category": {
+      "title": "Category",
+      "description": "Transaction category",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Category name" },
+        "type": { "type": "string", "enum": ["income", "expense", "both"], "description": "Type of category" }
+      },
+      "required": ["name", "type"]
+    },
+    "product": {
+      "title": "Product",
+      "description": "Product for sale",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Product name" },
+        "price": { "type": "number", "description": "Unit price" },
+        "category": { "type": "string", "description": "Product category" },
+        "image": { "type": "string", "description": "Base64 image data" }
+      },
+      "required": ["name", "price"]
+    },
+    "user": {
+      "title": "User Profile",
+      "description": "User role and profile information",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "description": "User email" },
+        "role": { "type": "string", "enum": ["VIEWER", "ADDER", "EDITOR", "ADMIN"], "description": "User role" },
+        "uid": { "type": "string", "description": "User ID" }
+      },
+      "required": ["email", "role"]
+    },
+    "order": {
+      "title": "Order",
+      "description": "Customer order placed through the store",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "items": { "type": "array" },
+        "total": { "type": "number" },
+        "status": { "type": "string", "enum": ["PENDENTE", "ACEITO", "EM PREPARO", "PRONTO", "SAIU PARA ENTREGA", "ENTREGUE", "CANCELADO"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["items", "total", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/accounts/{accountId}": { "schema": "account", "description": "Financial accounts" },
+    "/transactions/{transactionId}": { "schema": "transaction", "description": "Financial transactions" },
+    "/categories/{categoryId}": { "schema": "category", "description": "Transaction categories" },
+    "/products/{productId}": { "schema": "product", "description": "Products for sale" },
+    "/users/{userId}": { "schema": "user", "description": "User profiles and roles" },
+    "/orders/{orderId}": { "schema": "order", "description": "Customer orders" }
+  }
+}

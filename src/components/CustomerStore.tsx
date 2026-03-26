@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Search, ShoppingCart, ChevronLeft, Star, Clock, MapPin, Filter, Grid, List as ListIcon, Settings, MessageCircle } from 'lucide-react';
-import { Product, Category, StoreSettings } from '../types';
+import { Search, ShoppingCart, ChevronLeft, Star, Clock, MapPin, Filter, Grid, List as ListIcon, Settings, MessageCircle, Store } from 'lucide-react';
+import { Product, Category, StoreSettings, DeliveryType } from '../types';
 import { motion, AnimatePresence } from 'motion/react';
 import { db } from '../firebase';
 import { collection, addDoc } from 'firebase/firestore';
@@ -32,6 +32,8 @@ export const CustomerStore: React.FC<CustomerStoreProps> = ({ products, categori
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
+  const [deliveryType, setDeliveryType] = useState<DeliveryType>('RETIRADA');
+  const [deliveryAddress, setDeliveryAddress] = useState('');
   const [isCheckingOut, setIsCheckingOut] = useState(false);
 
   // Save cart to localStorage whenever it changes
@@ -86,6 +88,8 @@ export const CustomerStore: React.FC<CustomerStoreProps> = ({ products, categori
     const orderData = {
       customerName,
       customerPhone,
+      deliveryType,
+      deliveryAddress: deliveryType === 'ENTREGA' ? deliveryAddress : '',
       items: cart.map(item => ({
         productId: item.product.id,
         name: item.product.name,
@@ -105,10 +109,18 @@ export const CustomerStore: React.FC<CustomerStoreProps> = ({ products, categori
         `• ${item.quantity}x ${item.product.name} - R$ ${(item.product.price * item.quantity).toFixed(2)}`
       ).join('%0A');
 
+      const deliveryInfo = deliveryType === 'ENTREGA' 
+        ? `*Endereço de Entrega:* ${deliveryAddress}%0A`
+        : deliveryType === 'RETIRADA'
+          ? `*Tipo:* Retirada na Loja%0A*Endereço da Loja:* ${settings.address || 'Consultar'}%0A`
+          : `*Tipo:* Consumir no Local%0A`;
+
       const message = `*Novo Pedido - ${settings.name}*%0A%0A` +
         `*Cliente:* ${customerName}%0A` +
-        `*Telefone:* ${customerPhone}%0A%0A` +
-        `*Itens:*%0A${itemsList}%0A%0A` +
+        `*Telefone:* ${customerPhone}%0A` +
+        `*Opção:* ${deliveryType}%0A` +
+        deliveryInfo +
+        `%0A*Itens:*%0A${itemsList}%0A%0A` +
         `*Total:* R$ ${cartTotal.toFixed(2)}%0A%0A` +
         (settings.pix ? `*Chave PIX:* ${settings.pix}%0A%0A` : '') +
         `_Pedido gerado via App_`;
@@ -196,15 +208,19 @@ export const CustomerStore: React.FC<CustomerStoreProps> = ({ products, categori
 
       {/* Banner / Store Info */}
       <div className="bg-white p-4 mb-2 flex items-center gap-4 shadow-sm">
-        <div className="w-16 h-16 bg-[#ee4d2d] rounded-full flex items-center justify-center text-white font-black text-xl border-4 border-[#ff7d5d]">
-          MP
+        <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center overflow-hidden border-2 border-gray-100">
+          {settings.logo ? (
+            <img src={settings.logo} alt="Logo" className="w-full h-full object-contain" referrerPolicy="no-referrer" />
+          ) : (
+            <Store size={32} className="text-[#ee4d2d]" />
+          )}
         </div>
         <div className="flex-1">
           <h1 className="font-bold text-lg text-gray-800">{settings.name} - Loja Oficial</h1>
           <div className="flex items-center gap-3 text-xs text-gray-500 mt-1">
             <span className="flex items-center gap-1"><Star size={12} className="text-yellow-500 fill-yellow-500" /> 4.9 (2.5k)</span>
             <span className="flex items-center gap-1"><Clock size={12} /> 15-30 min</span>
-            <span className="flex items-center gap-1"><MapPin size={12} /> {settings.address || 'Endereço não informado'}</span>
+            <span className="flex items-center gap-1 text-[#ee4d2d] font-bold"><MapPin size={12} /> {settings.address || 'Endereço não informado'}</span>
           </div>
         </div>
         <button className="border border-[#ee4d2d] text-[#ee4d2d] px-4 py-1.5 rounded-sm text-sm font-bold uppercase">
@@ -266,6 +282,30 @@ export const CustomerStore: React.FC<CustomerStoreProps> = ({ products, categori
             <p>Nenhum produto encontrado</p>
           </div>
         )}
+
+        {/* Store Info Footer */}
+        <div className="mt-8 bg-white p-6 rounded-sm shadow-sm border-t border-gray-100">
+          <h3 className="font-bold text-gray-800 mb-4 flex items-center gap-2 uppercase text-xs tracking-widest">
+            <MapPin size={16} className="text-[#ee4d2d]" />
+            Localização da Loja
+          </h3>
+          <div className="bg-gray-50 p-4 rounded-lg border border-gray-100">
+            <p className="text-sm text-gray-600 leading-relaxed font-medium">
+              {settings.address || 'Endereço não informado. Entre em contato via WhatsApp para mais informações.'}
+            </p>
+            {settings.whatsapp && (
+              <a 
+                href={`https://wa.me/${settings.whatsapp}?text=Olá, como faço para chegar na loja?`}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-4 inline-flex items-center gap-2 text-[#ee4d2d] font-bold text-xs uppercase tracking-wider"
+              >
+                <MessageCircle size={14} />
+                Como chegar? Chamar no Whats
+              </a>
+            )}
+          </div>
+        </div>
       </main>
 
       {/* Cart Drawer */}
@@ -299,29 +339,75 @@ export const CustomerStore: React.FC<CustomerStoreProps> = ({ products, categori
                   </div>
                 ) : isCheckingOut ? (
                   <div className="flex flex-col gap-4 py-4">
-                    <h3 className="font-bold text-gray-700 uppercase text-xs tracking-widest">Dados para Entrega</h3>
-                    <div className="flex flex-col gap-3">
-                      <div className="flex flex-col gap-1">
-                        <label className="text-[10px] font-black text-gray-400 uppercase">Seu Nome</label>
-                        <input 
-                          type="text" 
-                          value={customerName}
-                          onChange={(e) => setCustomerName(e.target.value)}
-                          placeholder="Ex: João Silva"
-                          className="w-full border-b-2 border-gray-100 py-2 outline-none focus:border-[#ee4d2d] transition-colors font-medium"
-                        />
+                    <h3 className="font-bold text-gray-700 uppercase text-xs tracking-widest">Dados do Pedido</h3>
+                    
+                    <div className="flex flex-col gap-4">
+                      {/* Delivery Type Selection */}
+                      <div className="flex flex-col gap-2">
+                        <label className="text-[10px] font-black text-gray-400 uppercase">Como deseja receber?</label>
+                        <div className="grid grid-cols-3 gap-2">
+                          {(['ENTREGA', 'RETIRADA', 'CONSUMIR NO LOCAL'] as DeliveryType[]).map((type) => (
+                            <button
+                              key={type}
+                              onClick={() => setDeliveryType(type)}
+                              className={`py-2 px-1 rounded-lg text-[10px] font-bold border-2 transition-all ${
+                                deliveryType === type 
+                                  ? 'border-[#ee4d2d] bg-[#ee4d2d]/5 text-[#ee4d2d]' 
+                                  : 'border-gray-100 text-gray-400'
+                              }`}
+                            >
+                              {type}
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                      <div className="flex flex-col gap-1">
-                        <label className="text-[10px] font-black text-gray-400 uppercase">WhatsApp</label>
-                        <input 
-                          type="tel" 
-                          value={customerPhone}
-                          onChange={(e) => setCustomerPhone(e.target.value)}
-                          placeholder="Ex: 11999999999"
-                          className="w-full border-b-2 border-gray-100 py-2 outline-none focus:border-[#ee4d2d] transition-colors font-medium"
-                        />
+
+                      <div className="flex flex-col gap-3">
+                        <div className="flex flex-col gap-1">
+                          <label className="text-[10px] font-black text-gray-400 uppercase">Seu Nome</label>
+                          <input 
+                            type="text" 
+                            value={customerName}
+                            onChange={(e) => setCustomerName(e.target.value)}
+                            placeholder="Ex: João Silva"
+                            className="w-full border-b-2 border-gray-100 py-2 outline-none focus:border-[#ee4d2d] transition-colors font-medium"
+                          />
+                        </div>
+                        <div className="flex flex-col gap-1">
+                          <label className="text-[10px] font-black text-gray-400 uppercase">WhatsApp</label>
+                          <input 
+                            type="tel" 
+                            value={customerPhone}
+                            onChange={(e) => setCustomerPhone(e.target.value)}
+                            placeholder="Ex: 11999999999"
+                            className="w-full border-b-2 border-gray-100 py-2 outline-none focus:border-[#ee4d2d] transition-colors font-medium"
+                          />
+                        </div>
+
+                        {deliveryType === 'ENTREGA' && (
+                          <div className="flex flex-col gap-1 animate-in slide-in-from-top-2 duration-200">
+                            <label className="text-[10px] font-black text-gray-400 uppercase">Endereço de Entrega</label>
+                            <textarea 
+                              value={deliveryAddress}
+                              onChange={(e) => setDeliveryAddress(e.target.value)}
+                              placeholder="Rua, número, bairro, complemento..."
+                              rows={2}
+                              className="w-full border-2 border-gray-100 rounded-xl p-3 outline-none focus:border-[#ee4d2d] transition-colors font-medium text-sm"
+                            />
+                          </div>
+                        )}
+
+                        {deliveryType === 'RETIRADA' && (
+                          <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 animate-in slide-in-from-top-2 duration-200">
+                            <label className="text-[10px] font-black text-gray-400 uppercase block mb-1">Endereço para Retirada</label>
+                            <p className="text-xs text-gray-600 font-medium">
+                              {settings.address || 'Endereço não configurado. Por favor, consulte via WhatsApp.'}
+                            </p>
+                          </div>
+                        )}
                       </div>
                     </div>
+
                     <button 
                       onClick={() => setIsCheckingOut(false)}
                       className="text-[#ee4d2d] text-xs font-bold uppercase mt-2 text-center"
@@ -375,7 +461,7 @@ export const CustomerStore: React.FC<CustomerStoreProps> = ({ products, categori
                 </div>
                 {isCheckingOut ? (
                   <button
-                    disabled={cart.length === 0 || !customerName || !customerPhone}
+                    disabled={cart.length === 0 || !customerName || !customerPhone || (deliveryType === 'ENTREGA' && !deliveryAddress)}
                     onClick={handleCheckout}
                     className="w-full bg-[#ee4d2d] text-white py-4 rounded-sm font-bold uppercase tracking-wider disabled:bg-gray-300 shadow-lg shadow-[#ee4d2d]/20"
                   >

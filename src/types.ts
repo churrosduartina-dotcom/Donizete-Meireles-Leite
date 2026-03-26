@@ -31,6 +31,8 @@ export interface Product {
 
 export type UserRole = 'VIEWER' | 'ADDER' | 'EDITOR' | 'ADMIN';
 
+export type DeliveryType = 'ENTREGA' | 'RETIRADA' | 'CONSUMIR NO LOCAL';
+
 export interface UserProfile {
   uid: string;
   email: string;
@@ -46,6 +48,7 @@ export interface StoreSettings {
   whatsapp: string;
   pix: string;
   address: string;
+  logo?: string;
 }
 
 export interface Order {
@@ -59,6 +62,8 @@ export interface Order {
     quantity: number;
   }[];
   total: number;
+  deliveryType: DeliveryType;
+  deliveryAddress?: string;
   status: 'PENDENTE' | 'ACEITO' | 'EM PREPARO' | 'PRONTO' | 'SAIU PARA ENTREGA' | 'ENTREGUE' | 'CANCELADO';
   createdAt: any;
 }

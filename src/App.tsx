@@ -50,13 +50,13 @@ function AppContent() {
   const [userRole, setUserRole] = useState<UserRole>('VIEWER');
   const isAdmin = userRole === 'ADMIN';
   const canAdd = userRole === 'ADMIN' || userRole === 'ADDER' || userRole === 'EDITOR';
-
   const [storeSettings, setStoreSettings] = useState<StoreSettings>({
     id: 'default',
     name: 'MEC POP',
     whatsapp: '',
     pix: '',
-    address: ''
+    address: '',
+    logo: ''
   });
 
   // Initial data setup
@@ -167,7 +167,7 @@ function AppContent() {
         setUserRole(profile.role);
       } else {
         // If not found, create a viewer profile
-        const isDefaultAdmin = user.email === defaultAdminEmail;
+        const isDefaultAdmin = user.email?.toLowerCase() === defaultAdminEmail.toLowerCase();
         const role: UserRole = isDefaultAdmin ? 'ADMIN' : 'VIEWER';
         
         try {
@@ -384,20 +384,29 @@ function AppContent() {
             </div>
           ) : !user ? (
             <div className="min-h-screen bg-[#0091EA] flex flex-col items-center justify-center p-6 text-white text-center gap-8">
-              <div className="w-24 h-24 bg-white rounded-3xl shadow-2xl flex items-center justify-center text-[#0091EA] animate-bounce">
-                <Wallet size={48} />
+              <div className="w-32 h-32 bg-white rounded-3xl shadow-2xl flex items-center justify-center overflow-hidden animate-bounce">
+                {storeSettings.logo ? (
+                  <img src={storeSettings.logo} alt="Logo" className="w-full h-full object-contain p-2" referrerPolicy="no-referrer" />
+                ) : (
+                  <Wallet size={48} className="text-[#0091EA]" />
+                )}
               </div>
               <div className="flex flex-col gap-2">
                 <h1 className="text-4xl font-black uppercase tracking-tighter">MEC POP</h1>
                 <p className="text-white/80 font-medium">Livro Caixa & Gestão Financeira</p>
               </div>
-              <button 
-                onClick={signIn}
-                className="bg-white text-[#0091EA] px-8 py-4 rounded-2xl font-black text-lg shadow-xl hover:bg-gray-100 transition-all active:scale-95 flex items-center gap-3"
-              >
-                <LogIn size={24} />
-                ENTRAR COM GOOGLE
-              </button>
+              <div className="flex flex-col gap-4 w-full max-w-xs">
+                <button 
+                  onClick={signIn}
+                  className="w-full bg-white text-[#0091EA] px-8 py-4 rounded-2xl font-black text-lg shadow-xl hover:bg-gray-100 transition-all active:scale-95 flex items-center justify-center gap-3"
+                >
+                  <LogIn size={24} />
+                  ENTRAR COM GOOGLE
+                </button>
+                <p className="text-[10px] text-white/50 font-bold uppercase tracking-widest">
+                  Se o login falhar, verifique se o domínio da Vercel está em "Domínios Autorizados" no Firebase Console (Authentication → Settings).
+                </p>
+              </div>
               <div className="mt-8">
                 <button 
                   onClick={() => setView('store')}

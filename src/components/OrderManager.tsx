@@ -133,20 +133,37 @@ export const OrderManager: React.FC<OrderManagerProps> = ({ isOpen, onClose, ord
                     <div className="flex flex-col">
                       <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Pedido #{order.id.slice(-4)}</span>
                       <span className="font-bold text-gray-700">{format(parseISO(order.createdAt), "dd 'de' MMMM, HH:mm", { locale: ptBR })}</span>
-                      {order.customerName && (
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className="text-xs font-black text-[#0091EA] uppercase tracking-tight">{order.customerName}</span>
-                          {order.customerPhone && (
-                            <a 
-                              href={`https://wa.me/${order.customerPhone}`} 
-                              target="_blank" 
-                              rel="noreferrer"
-                              className="text-green-500 hover:text-green-600 transition-colors"
-                              title="Conversar no WhatsApp"
-                            >
-                              <MessageCircle size={14} />
-                            </a>
-                          )}
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase ${
+                          order.deliveryType === 'ENTREGA' ? 'bg-orange-100 text-orange-700' :
+                          order.deliveryType === 'RETIRADA' ? 'bg-blue-100 text-blue-700' :
+                          'bg-green-100 text-green-700'
+                        }`}>
+                          {order.deliveryType}
+                        </span>
+                        {order.customerName && (
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-black text-[#0091EA] uppercase tracking-tight">{order.customerName}</span>
+                            {order.customerPhone && (
+                              <a 
+                                href={`https://wa.me/${order.customerPhone}`} 
+                                target="_blank" 
+                                rel="noreferrer"
+                                className="text-green-500 hover:text-green-600 transition-colors"
+                                title="Conversar no WhatsApp"
+                              >
+                                <MessageCircle size={14} />
+                              </a>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      {order.deliveryType === 'ENTREGA' && order.deliveryAddress && (
+                        <div className="mt-2 flex items-start gap-2 bg-orange-50 p-2 rounded-lg border border-orange-100">
+                          <Truck size={14} className="text-orange-500 mt-0.5 shrink-0" />
+                          <p className="text-[10px] text-orange-800 font-medium leading-tight">
+                            {order.deliveryAddress}
+                          </p>
                         </div>
                       )}
                     </div>

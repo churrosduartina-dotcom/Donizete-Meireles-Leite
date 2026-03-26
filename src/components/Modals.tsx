@@ -1,6 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { X, Plus, Trash2, Edit2, Settings, Package, MapPin, Phone, CreditCard, Store } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { X, Plus, Trash2, Edit2, Settings, Package, MapPin, Phone, CreditCard, Store, LogIn, Image as ImageIcon, Upload } from 'lucide-react';
 import { Account, Category, Product, StoreSettings } from '../types';
+import { auth, signIn } from '../firebase';
+import { useAuthState } from 'react-firebase-hooks/auth';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -87,9 +89,9 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({ isOpen
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-md bg-white rounded-xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+      <div className="relative w-full max-w-md bg-white rounded-xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200 max-h-[90vh] flex flex-col">
         <div className={cn(
-          "p-4 text-white flex items-center justify-between",
+          "p-4 text-white flex items-center justify-between shrink-0",
           type === 'income' ? "bg-[#4CAF50]" : "bg-[#F44336]"
         )}>
           <h2 className="text-lg font-bold uppercase tracking-wider">
@@ -99,7 +101,7 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({ isOpen
             <X size={24} />
           </button>
         </div>
-        <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-5">
+        <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-5 overflow-y-auto">
           {type === 'income' && (
             <div className="relative">
               <button
@@ -237,6 +239,35 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({ isOpen, 
   const [whatsapp, setWhatsapp] = useState(settings.whatsapp);
   const [pix, setPix] = useState(settings.pix);
   const [address, setAddress] = useState(settings.address);
+  const [logo, setLogo] = useState(settings.logo || '');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setLogo(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handlePaste = (e: React.ClipboardEvent) => {
+    const items = e.clipboardData.items;
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type.indexOf('image') !== -1) {
+        const blob = items[i].getAsFile();
+        if (blob) {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            setLogo(reader.result as string);
+          };
+          reader.readAsDataURL(blob);
+        }
+      }
+    }
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -244,6 +275,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({ isOpen, 
       setWhatsapp(settings.whatsapp);
       setPix(settings.pix);
       setAddress(settings.address);
+      setLogo(settings.logo || '');
     }
   }, [isOpen, settings]);
 
@@ -251,15 +283,15 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({ isOpen, 
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave({ ...settings, name, whatsapp, pix, address });
+    onSave({ ...settings, name, whatsapp, pix, address, logo });
     onClose();
   };
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/80 backdrop-blur-md" onClick={onClose} />
-      <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
-        <div className="bg-[#0091EA] p-6 text-white flex items-center justify-between">
+      <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200 max-h-[90vh] flex flex-col">
+        <div className="bg-[#0091EA] p-6 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
             <Settings size={24} />
             <h2 className="text-xl font-bold uppercase tracking-wider">Configurações da Loja</h2>
@@ -268,7 +300,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({ isOpen, 
             <X size={24} />
           </button>
         </div>
-        <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-5">
+        <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-5 overflow-y-auto">
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center gap-2">
               <Store size={14} /> Nome da Loja
@@ -319,6 +351,62 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({ isOpen, 
               className="w-full border-b-2 border-gray-200 py-2 focus:border-[#0091EA] outline-none transition-colors font-medium resize-none h-20"
             />
           </div>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center justify-between">
+              <span className="flex items-center gap-2"><ImageIcon size={14} /> Logotipo da Loja</span>
+              <span className="text-[9px] text-gray-400">Dica: Você pode colar (Ctrl+V) uma imagem aqui</span>
+            </label>
+            
+            <div 
+              onPaste={handlePaste}
+              className="relative group cursor-pointer"
+            >
+              <div 
+                onClick={() => fileInputRef.current?.click()}
+                className="w-full h-32 border-2 border-dashed border-gray-200 rounded-xl flex flex-col items-center justify-center gap-2 hover:border-[#0091EA] hover:bg-blue-50 transition-all overflow-hidden bg-gray-50"
+              >
+                {logo ? (
+                  <img src={logo} alt="Preview" className="w-full h-full object-contain p-2" />
+                ) : (
+                  <>
+                    <Upload size={24} className="text-gray-400 group-hover:text-[#0091EA]" />
+                    <span className="text-xs font-bold text-gray-400 group-hover:text-[#0091EA]">Clique para enviar ou cole a imagem</span>
+                  </>
+                )}
+              </div>
+              {logo && (
+                <button 
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setLogo('');
+                  }}
+                  className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full shadow-lg hover:bg-red-600 transition-colors"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileChange}
+              accept="image/*"
+              className="hidden"
+            />
+            
+            <div className="mt-2">
+              <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1 block">Ou cole a URL da imagem</label>
+              <input
+                type="text"
+                value={logo}
+                onChange={(e) => setLogo(e.target.value)}
+                placeholder="https://exemplo.com/logo.png"
+                className="w-full border-b border-gray-200 py-1 focus:border-[#0091EA] outline-none transition-colors text-xs font-medium"
+              />
+            </div>
+          </div>
           <button
             type="submit"
             className="w-full bg-[#0091EA] py-4 rounded-xl font-bold text-white shadow-lg hover:bg-[#0081D5] transition-all active:scale-95 mt-4"
@@ -340,6 +428,7 @@ interface AdminLoginProps {
 export const AdminLogin: React.FC<AdminLoginProps> = ({ isOpen, onClose, onSuccess }) => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [user] = useAuthState(auth);
 
   if (!isOpen) return null;
 
@@ -365,38 +454,62 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ isOpen, onClose, onSucce
           </div>
           <div className="text-center">
             <h2 className="text-xl font-bold">Acesso Restrito</h2>
-            <p className="text-sm text-gray-400">Digite a senha de administrador</p>
+            <p className="text-sm text-gray-400">Digite a senha ou entre com Google</p>
           </div>
         </div>
-        <form onSubmit={handleSubmit} className="p-8 flex flex-col gap-6">
-          <div className="flex flex-col gap-2">
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Senha ADM"
-              className="w-full bg-gray-100 border-2 border-transparent focus:border-[#0091EA] focus:bg-white rounded-xl px-4 py-4 outline-none transition-all font-bold text-center tracking-widest text-lg"
-              autoFocus
-              required
-            />
-            {error && <p className="text-red-500 text-xs font-bold text-center uppercase tracking-wider">{error}</p>}
-          </div>
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 py-4 rounded-xl font-bold text-gray-500 hover:bg-gray-100 transition-colors"
+        <div className="p-8 flex flex-col gap-6">
+          {!user && (
+            <button 
+              onClick={() => {
+                signIn();
+                onClose();
+              }}
+              className="w-full bg-white border-2 border-gray-200 text-gray-700 py-4 rounded-xl font-bold flex items-center justify-center gap-3 hover:bg-gray-50 transition-all active:scale-95"
             >
-              CANCELAR
+              <LogIn size={20} />
+              ENTRAR COM GOOGLE
             </button>
-            <button
-              type="submit"
-              className="flex-1 bg-[#0091EA] py-4 rounded-xl font-bold text-white shadow-lg hover:bg-[#0081D5] transition-all active:scale-95"
-            >
-              ENTRAR
-            </button>
+          )}
+          
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t border-gray-200" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-white px-2 text-gray-400 font-bold">Ou use a senha</span>
+            </div>
           </div>
-        </form>
+
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Senha ADM"
+                className="w-full bg-gray-100 border-2 border-transparent focus:border-[#0091EA] focus:bg-white rounded-xl px-4 py-4 outline-none transition-all font-bold text-center tracking-widest text-lg"
+                autoFocus
+                required
+              />
+              {error && <p className="text-red-500 text-xs font-bold text-center uppercase tracking-wider">{error}</p>}
+            </div>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex-1 py-4 rounded-xl font-bold text-gray-500 hover:bg-gray-100 transition-colors"
+              >
+                CANCELAR
+              </button>
+              <button
+                type="submit"
+                className="flex-1 bg-[#0091EA] py-4 rounded-xl font-bold text-white shadow-lg hover:bg-[#0081D5] transition-all active:scale-95"
+              >
+                ENTRAR
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   );
